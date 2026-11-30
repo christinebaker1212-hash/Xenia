@@ -5,6 +5,7 @@ on an AtGames Legends Ultimate, and the start of an auto-boot loader.
 
 | File | What it does |
 |---|---|
+| `probe_all.sh` | **Use this one.** One-shot read-only survey: writes `legends_probe_<date>.tgz` to the USB root with system info, boot timeline, process environments, file lists, redacted scripts and configs, and copies of the menu's binaries. Install as `OneSauce/scripter/00_probe_all.sh`. |
 | `probe.sh` | Read-only survey of the cabinet: boot chain, init scripts, mounts, process start times, GPU/input/audio libraries. Changes nothing. |
 | `probe2.sh` | Second read-only probe: the scripts that start EasyMode, and the writable partitions. |
 | `probe3.sh` | Third read-only probe: the EasyMode helper scripts and launch handlers. |
