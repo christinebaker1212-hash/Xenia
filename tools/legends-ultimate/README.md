@@ -99,6 +99,11 @@ exist on a stock cabinet, on a writable partition. `install_autoboot.sh` creates
 hook that only checks for `<USB>/autoboot/autoboot.sh` and runs it. Nothing on the read-only
 system partitions is touched.
 
+**Path rule.** The stock mount helper `easymode_mount` only accepts cartridge paths that
+start with `/media/usb0/` or `/mnt/udisk/` and contain no `..`. `autoboot.sh` passes the real
+path when it qualifies (plain characters, survives the cabinet's base64 decoder), otherwise a
+link at `/mnt/udisk/autoboot.uce` (`/mnt` is a RAM overlay).
+
 **How it launches.** `autoboot.sh` runs the setup `run_game.sh` would (`start_video.sh`,
 `start_audio.sh`, `start_otg.sh`), writes `addon uce=<base64 path>` to
 `/tmp/easymode/easy_mode_return` (the command EasyMode writes when you pick a cartridge) and

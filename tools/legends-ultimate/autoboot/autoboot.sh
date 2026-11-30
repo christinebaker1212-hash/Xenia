@@ -42,15 +42,33 @@ for i in $(seq 1 20); do                       # wait up to 10 s for the screen
 done
 mkdir -p /tmp/easymode
 
-# The stock launcher base64-decodes paths with openssl, which dislikes lines over
-# 64 characters, so hand it a short link instead of the real path.
-ln -sf "$uce" /tmp/autoboot.uce
+# The stock mount helper (easymode_mount) only accepts paths that start with
+# /media/usb0/ or /mnt/udisk/ and contain no "..". The launcher also base64-decodes
+# the path with openssl, which can choke on long lines. So: pass the real path if it
+# qualifies (plain characters only: the helper splits its arguments, so spaces are
+# risky) and survives a round trip through the cabinet's own decoder; otherwise hand
+# over a short link under /mnt/udisk/ (/mnt is a RAM overlay, so this is safe).
+real=$(readlink -f "$uce")
+launch_path=""
+case "$real" in
+  *..*|*[!A-Za-z0-9._/-]*) ;;        # "..", spaces or unusual characters: use the link
+  /media/usb0/*|/mnt/udisk/*)
+    b64=$(printf %s "$real" | openssl enc -base64 -A)
+    [ "$(echo "$b64" | openssl enc -base64 -d)" = "$real" ] && launch_path=$real ;;
+esac
+LINKDIR=${AB_LINKDIR:-/mnt/udisk}               # override only for testing off the cabinet
+if [ -z "$launch_path" ]; then
+  mkdir -p "$LINKDIR"
+  ln -sf "$real" "$LINKDIR/autoboot.uce"
+  launch_path=$LINKDIR/autoboot.uce
+fi
+echo "launch path: $launch_path"
 while :; do
-  echo "addon uce=$(printf %s /tmp/autoboot.uce | openssl enc -base64 -A)" > /tmp/easymode/easy_mode_return
+  echo "addon uce=$(printf %s "$launch_path" | openssl enc -base64 -A)" > /tmp/easymode/easy_mode_return
   echo "launching at uptime $(cut -d' ' -f1 /proc/uptime)"
   source ./tableDB.sh
   echo "game exited at uptime $(cut -d' ' -f1 /proc/uptime)"
   [ "$mode" = restart ] && [ ! -e "$AB/disabled" ] || break
 done
-rm -f /tmp/autoboot.uce
+[ "$launch_path" = "$LINKDIR/autoboot.uce" ] && rm -f "$LINKDIR/autoboot.uce"
 echo "returning to the normal boot (menu)"
