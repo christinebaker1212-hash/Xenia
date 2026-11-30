@@ -15,7 +15,11 @@ say "root check: $(as_root id)"
 # --- 1. what happened during THIS boot -------------------------------------------
 say "--- this boot"
 if [ -e /tmp/.autoboot_ran ]; then say "hook RAN this boot (marker present)"; else say "hook did NOT run this boot (no marker)"; fi
-if [ -f /tmp/autoboot_hook.log ]; then say "hook trace:"; sed 's/^/    /' /tmp/autoboot_hook.log; else say "no hook trace (hook v1 or not run)"; fi
+if as_root test -f /tmp/autoboot_hook.log; then say "hook trace:"; as_root cat /tmp/autoboot_hook.log | sed 's/^/    /'; else say "no hook trace (hook v1 or not run)"; fi
+for u in /media/usb0 /media/usb1 /media/usb2 /media/usb3; do
+  [ -f "$u/autoboot/autoboot.log" ] || continue
+  say "last 60 lines of $u/autoboot/autoboot.log:"; tail -60 "$u/autoboot/autoboot.log" | sed 's/^/    /'
+done
 
 # --- 2. state before install ---------------------------------------------------
 say "--- current $PROFILE"
