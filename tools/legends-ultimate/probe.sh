@@ -1,7 +1,9 @@
 #!/bin/bash
 # Read-only probe of an AtGames Legends Ultimate, run through OneSauce's Scripter.
-# Copy to <USB root>/script.d/probe.sh, launch Scripter once, then send back
-# <USB root>/scripter.log. Nothing on the cabinet is changed.
+# Copy to <USB root>/OneSauce/scripter/00_probe.sh (the folder named after
+# scripter.uce), start OneSauce once, then send back <USB root>/scripter.log.
+# The 00_ prefix makes it run before OneSauce's own 01..04 scripts, so it sees
+# the cabinet as the stock menu left it. Nothing on the cabinet is changed.
 
 cap() { head -c "${1:-4000}"; echo; }       # keep each section short
 hdr() { echo; echo "======== $*"; }

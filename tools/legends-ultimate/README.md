@@ -10,12 +10,21 @@ on an AtGames Legends Ultimate, and the start of an auto-boot loader.
 
 ## Running the probe
 
-1. Copy `probe.sh` to `script.d/probe.sh` at the root of the USB drive.
-2. Start OneSauce's **Scripter** tile once.
+1. Copy `probe.sh` to `OneSauce/scripter/00_probe.sh` on the USB drive.
+2. Start OneSauce once.
 3. Send back `scripter.log` from the root of the USB drive.
 
-OneSauce's Scripter (`bash_launcher_libretro.so`) runs every `*.sh` in
-`/media/usbN/script.d/` as root and appends the output to `/media/usbN/scripter.log`.
+OneSauce's Scripter (`bash_launcher_libretro.so`) runs every `*.sh`, in name order,
+from the folder named after its cartridge (`/media/usb0/OneSauce/scripter.uce` →
+`/media/usb0/OneSauce/scripter/`) and appends the output to `/media/usbN/scripter.log`.
+`script.d` appears in the binary too, probably as a fallback; unconfirmed. Scripts run
+as `guest` with `$SUDO` (the cartridge's setuid wrapper) for root. OneSauce ships
+`01_fix_performance.sh`, `02_fix_permissions.sh` and `04_one_sauce.sh`; the last
+finds a RetroFE build on the USB drive (`RETROFE_PATH`) and starts it.
+
+Known so far: model HA8801, Rockchip SoC, eMMC storage. The stock menu is RetroFE,
+running from `/tmp/retrofe`, and it mounts the chosen cartridge at
+`/tmp/retrofe/UCE/BYOG`.
 
 ## .uce format (checked against OneSauce's `scripter.uce`)
 
