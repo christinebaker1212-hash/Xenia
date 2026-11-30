@@ -6,6 +6,7 @@ on an AtGames Legends Ultimate, and the start of an auto-boot loader.
 | File | What it does |
 |---|---|
 | `probe.sh` | Read-only survey of the cabinet: boot chain, init scripts, mounts, process start times, GPU/input/audio libraries. Changes nothing. |
+| `probe2.sh` | Second read-only probe: the scripts that start EasyMode, and the writable partitions. |
 | `run_uce.sh` | Mounts one `.uce` the way the stock menu does and runs its `exec.sh`. Given a folder, it runs the first `.uce` in it. |
 
 ## Running the probe
@@ -22,9 +23,31 @@ as `guest` with `$SUDO` (the cartridge's setuid wrapper) for root. OneSauce ship
 `01_fix_performance.sh`, `02_fix_permissions.sh` and `04_one_sauce.sh`; the last
 finds a RetroFE build on the USB drive (`RETROFE_PATH`) and starts it.
 
-Known so far: model HA8801, Rockchip SoC, eMMC storage. The stock menu is RetroFE,
-running from `/tmp/retrofe`, and it mounts the chosen cartridge at
-`/tmp/retrofe/UCE/BYOG`.
+## What the cabinet is (from the first probe)
+
+* **HA8801**: Rockchip RK3328-class SoC (4× Cortex-A53), **Mali-450 GPU (OpenGL ES 2.0
+  only)**, eMMC, kernel 4.4.159, glibc 2.26, BusyBox init, SDL 2.0.7 in `/usr/lib`.
+* Read-only: rootfs (SquashFS), `/emulator`, `/rom`, `/romoverlay`, `/backup`.
+  Writable ext4: `/upgrade` (8.7 GB), `/download`, `/userdata`, `/malibu`.
+  `/etc` and `/mnt` are RAM overlays, so changes there are lost at reboot.
+* Boot chain and timing (seconds after power-on):
+
+  | s | step |
+  |---|---|
+  | 7.3 | USB drive mounted at `/media/usb0` (NTFS via FUSE, `noexec`) |
+  | 13.1 | `S50launcher.sh` → `/emulator/menu_launcher.sh` |
+  | 14.8 | `run_game.sh` |
+  | 16.9–27.5 | EasyGuard, LCD board, Wi-Fi, Bluetooth |
+  | 28.3 | **`EasyMode`**, the stock menu (not RetroFE) |
+  | on pick | `tableDB.sh` → `easymode_mount` → `VirtualGamepad` → `/tmp/retrofe/retroplayer` |
+
+* The stock menu mounts a cartridge at `/tmp/retrofe/UCE/BYOG` (SquashFS), its save at
+  `/tmp/retrofe/UCE/SAVE`, and overlays `SAVE/upper` on `BYOG/save` only.
+* Controls: raw HID `0838:8918`; `VirtualGamepad` turns them into
+  `AtGamesGamepad_1P`..`4P` evdev devices before a game starts.
+
+`probe2.sh` (same install steps, as `00_probe2.sh`) dumps the boot scripts and the
+writable partitions, to find where a boot hook can go.
 
 ## .uce format (checked against OneSauce's `scripter.uce`)
 

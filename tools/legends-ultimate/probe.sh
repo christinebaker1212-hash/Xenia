@@ -25,12 +25,12 @@ done
 
 # Boot timeline: every process with its start time (seconds after boot).
 hdr "process start times (s after boot)"
-hz=$(getconf CLK_TCK 2>/dev/null || echo 100)
+hz=$(getconf CLK_TCK 2>/dev/null); [ -n "$hz" ] || hz=100
 for d in /proc/[0-9]*; do
-  [ -r "$d/stat" ] || continue
-  st=$(sed 's/^.*) //' "$d/stat" | awk '{print $20}')
+  st=$(sed 's/^.*) //' "$d/stat" 2>/dev/null | awk '{print $20}')
+  [ -n "$st" ] || continue                  # process ended while we looked
   printf '%8.2f  %6s  %s\n' "$(echo "$st $hz" | awk '{print $1/$2}')" "${d#/proc/}" \
-    "$(tr '\0' ' ' < "$d/cmdline" | cut -c1-160)"
+    "$(tr '\0' ' ' < "$d/cmdline" 2>/dev/null | cut -c1-160)"
 done | sort -n | cap 12000
 
 hdr "mounts";      cat /proc/mounts
