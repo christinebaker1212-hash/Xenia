@@ -112,6 +112,7 @@ boot continues into the menu (or, with `after_exit` = `restart`, the game starts
 | `uninstall_autoboot.sh` | `<USB>/OneSauce/scripter/` (once, then delete) | Removes the hook, restores a backup |
 | `autoboot.sh` | `<USB>/autoboot/` | The boot logic; edit freely on a PC |
 | your game `.uce` | `<USB>/autoboot/` | The first by name is booted |
+| `target.txt` (optional) | `<USB>/autoboot/` | One line: path of a `.uce` to boot in place, e.g. `/media/usb0/OneSauce/scripter.uce` for OneSauce (its Scripter needs to stay next to its `scripter/` folder) |
 
 **Turning it off:** unplug the USB drive, or create an empty file `<USB>/autoboot/disabled`.
 Either gives a completely stock boot, so OneSauce stays reachable to run the uninstaller.
