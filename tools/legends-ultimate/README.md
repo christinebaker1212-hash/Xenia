@@ -7,6 +7,7 @@ on an AtGames Legends Ultimate, and the start of an auto-boot loader.
 |---|---|
 | `probe.sh` | Read-only survey of the cabinet: boot chain, init scripts, mounts, process start times, GPU/input/audio libraries. Changes nothing. |
 | `probe2.sh` | Second read-only probe: the scripts that start EasyMode, and the writable partitions. |
+| `probe3.sh` | Third read-only probe: the EasyMode helper scripts and launch handlers. |
 | `run_uce.sh` | Mounts one `.uce` the way the stock menu does and runs its `exec.sh`. Given a folder, it runs the first `.uce` in it. |
 
 ## Running the probe
@@ -45,6 +46,22 @@ finds a RetroFE build on the USB drive (`RETROFE_PATH`) and starts it.
   `/tmp/retrofe/UCE/SAVE`, and overlays `SAVE/upper` on `BYOG/save` only.
 * Controls: raw HID `0838:8918`; `VirtualGamepad` turns them into
   `AtGamesGamepad_1P`..`4P` evdev devices before a game starts.
+
+### How the stock menu launches things (from `probe2.sh`)
+
+* `S50launcher.sh` → `/emulator/menu_launcher.sh` (loops forever) → `/emulator/easymode/run_game.sh`.
+* `run_game.sh` starts video, audio, network, EasyGuard, Wi-Fi and Bluetooth, then loops:
+  run `EasyMode`; when it exits, read `/tmp/easymode/easy_mode_return` and `source tableDB.sh`,
+  which picks a launcher by prefix (`addon*`, `retroplayer*`, `USB*`, `package*`, ...).
+  So EasyMode quits for every game and is restarted afterwards.
+* Everything on that path so far is on read-only partitions. Candidates on writable ones:
+  `/upgrade/opt/retroplayer/{pre_game.sh,core.sh,retroplayer}` (game-launch time) and the
+  app-store packages in `/upgrade/opt/app_store/*/` (`alumanifest.json`, `at_app_info`).
+* SDL 2.0.7 has the KMSDRM video driver; HDMI is connected at 1920×1080.
+* `/backup/backup.img` exists: likely the factory image used by recovery.
+
+`probe3.sh` dumps the helper scripts run at boot and launch, to find one that reads a
+writable partition. All probes hide Wi-Fi keys, passwords and tokens.
 
 `probe2.sh` (same install steps, as `00_probe2.sh`) dumps the boot scripts and the
 writable partitions, to find where a boot hook can go.

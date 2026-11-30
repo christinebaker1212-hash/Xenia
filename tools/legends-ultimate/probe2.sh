@@ -10,7 +10,9 @@
 hdr() { echo; echo "======== $*"; }
 cap() { head -c "${1:-8000}"; echo; }
 asroot() { if [ -n "${SUDO:-}" ] && [ -x "$SUDO" ]; then "$SUDO" /bin/busybox "$@"; else /bin/busybox "$@"; fi; }
-show() { for f in "$@"; do [ -e "$f" ] || { echo "--- $f (missing)"; continue; }; echo "--- $f"; asroot cat "$f" | cap "${CAP:-8000}"; done; }
+# Hide Wi-Fi keys, passwords and tokens: logs get shared.
+redact() { sed -E 's/((psk|password|passwd|pass|token|secret|sae_password|wep_key[0-9]?|auth)[^=]*[=:][[:space:]]*).*/\1<redacted>/I'; }
+show() { for f in "$@"; do asroot test -e "$f" || { echo "--- $f (missing)"; continue; }; echo "--- $f"; asroot cat "$f" | redact | cap "${CAP:-8000}"; done; }
 
 hdr "root check"; asroot id
 
@@ -49,7 +51,7 @@ echo "--- /upgrade/opt (3 levels)"; asroot find /upgrade/opt -maxdepth 3 2>/dev/
 hdr "small config files on writable partitions"
 CAP=1500 show $(asroot find /upgrade /userdata /download /malibu -maxdepth 3 -type f \
   \( -name '*.ini' -o -name '*.conf' -o -name '*.cfg' -o -name '*.sh' -o -name '*.json' -o -name '*.txt' \) \
-  -size -8k 2>/dev/null | head -25)
+  -size -8k ! -name 'wpa_supplicant*' 2>/dev/null | head -25)
 
 hdr "/backup (factory copy?)"; asroot find /backup -maxdepth 2 2>/dev/null | head -40
 
