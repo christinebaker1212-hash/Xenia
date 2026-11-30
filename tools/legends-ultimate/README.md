@@ -1,7 +1,12 @@
 # Legends Ultimate tools
 
 Tools for running custom `.uce` cartridges (OneSauce, the Protect Me Knight port)
-on an AtGames Legends Ultimate, and the start of an auto-boot loader.
+on an AtGames Legends Ultimate, and an auto-boot loader.
+
+**Target firmware (fixed, will not be updated):** Legends Ultimate 60.0.17 / 1.0.17
+live v.2.1.6.34, built Feb 21 2025 11:09:19 (kernel 4.4.159 #18, Feb 21 2025).
+Everything here is written and checked against that exact build; no other firmware
+versions are supported or need to be.
 
 | File | What it does |
 |---|---|
@@ -113,5 +118,6 @@ Either gives a completely stock boot, so OneSauce stays reachable to run the uni
 The hook runs once per boot and only from `start_sshd.sh`. A log goes to
 `<USB>/autoboot/autoboot.log`.
 
-Caveat: a future AtGames update could ship its own `/userdata/.profile` or change
-`start_sshd.sh`; re-run the installer or check the log if autoboot stops working.
+The hook relies on exact details of the target firmware (`start_sshd.sh` sourcing
+`/userdata/.profile`, the `addon uce=` command, `tableDB.sh`). Those stay fixed because
+the firmware is never updated.
