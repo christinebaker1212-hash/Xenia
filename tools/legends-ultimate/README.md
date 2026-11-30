@@ -14,6 +14,7 @@ versions are supported or need to be.
 | `probe.sh` | Read-only survey of the cabinet: boot chain, init scripts, mounts, process start times, GPU/input/audio libraries. Changes nothing. |
 | `probe2.sh` | Second read-only probe: the scripts that start EasyMode, and the writable partitions. |
 | `probe3.sh` | Third read-only probe: the EasyMode helper scripts and launch handlers. |
+| `onesauce/03_max_clocks.sh` | OneSauce Scripter script: CPU 1296 MHz / GPU 500 MHz (highest stock steps; the stock launcher caps the GPU at 400 MHz) with the performance governor while OneSauce runs. |
 | `autoboot/` | **The loader.** Boots one `.uce` straight from power-on, skipping the EasyMode menu. See below. |
 
 ## Running the probe
