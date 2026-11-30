@@ -108,7 +108,7 @@ boot continues into the menu (or, with `after_exit` = `restart`, the game starts
 
 | File | Goes to | Purpose |
 |---|---|---|
-| `install_autoboot.sh` | `<USB>/OneSauce/scripter/` (once, then delete) | Writes `/userdata/.profile`, backing up any existing one |
+| `install_autoboot.sh` | `<USB>/OneSauce/scripter/` | Writes `/userdata/.profile` (backing up any existing one), reports the current boot's hook trace, and self-tests the hook. Safe to leave in place until autoboot works |
 | `uninstall_autoboot.sh` | `<USB>/OneSauce/scripter/` (once, then delete) | Removes the hook, restores a backup |
 | `autoboot.sh` | `<USB>/autoboot/` | The boot logic; edit freely on a PC |
 | your game `.uce` | `<USB>/autoboot/` | The first by name is booted |
@@ -116,8 +116,9 @@ boot continues into the menu (or, with `after_exit` = `restart`, the game starts
 
 **Turning it off:** unplug the USB drive, or create an empty file `<USB>/autoboot/disabled`.
 Either gives a completely stock boot, so OneSauce stays reachable to run the uninstaller.
-The hook runs once per boot and only from `start_sshd.sh`. A log goes to
-`<USB>/autoboot/autoboot.log`.
+The hook runs once per boot and only from `start_sshd.sh`. It writes a trace to
+`/tmp/autoboot_hook.log` (RAM) every boot, which the installer prints, and the game
+launch log goes to `<USB>/autoboot/autoboot.log`.
 
 The hook relies on exact details of the target firmware (`start_sshd.sh` sourcing
 `/userdata/.profile`, the `addon uce=` command, `tableDB.sh`). Those stay fixed because
