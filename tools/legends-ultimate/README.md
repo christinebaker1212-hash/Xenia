@@ -9,7 +9,7 @@ on an AtGames Legends Ultimate, and the start of an auto-boot loader.
 | `probe.sh` | Read-only survey of the cabinet: boot chain, init scripts, mounts, process start times, GPU/input/audio libraries. Changes nothing. |
 | `probe2.sh` | Second read-only probe: the scripts that start EasyMode, and the writable partitions. |
 | `probe3.sh` | Third read-only probe: the EasyMode helper scripts and launch handlers. |
-| `run_uce.sh` | Mounts one `.uce` the way the stock menu does and runs its `exec.sh`. Given a folder, it runs the first `.uce` in it. |
+| `autoboot/` | **The loader.** Boots one `.uce` straight from power-on, skipping the EasyMode menu. See below. |
 
 ## Running the probe
 
@@ -77,30 +77,41 @@ writable partitions, to find where a boot hook can go.
 
 \* The second MD5 is probably of the save image as created; not confirmed.
 
-The SquashFS holds `exec.sh`, `cartridge.xml`, `boxart/`, `emu/core.so`, `roms/`,
+The SquashFS holds `exec.sh` (ignored by this firmware), `cartridge.xml`, `boxart/`, `emu/*.so`, `roms/`,
 `bin/sudo` (Scripter only) and an empty `save/`. The save image holds `upper/` and
 `work/`: the stock menu overlays it on the read-only cartridge, so a game can write
-anywhere inside it and the changes persist. `run_uce.sh` does the same.
+anywhere inside it and the changes persist.
 
-## Auto-boot loader plan
+The stock launcher (`tableDB_addon.sh`) never runs `exec.sh`: it mounts the cartridge with
+`easymode_mount`, then runs `retroplayer <first emu/*.so> <first file in roms/>` as `guest`.
+So a `.uce` must be a libretro core (OneSauce's Scripter is a libretro core that runs scripts).
 
-Goal: power on straight into one cartridge, skipping the stock menu, with no
-selection screen. The loader looks in `<USB>/autoboot/` and runs the `.uce`
-there (the first by name if there are several).
+## Auto-boot loader (`autoboot/`)
 
-1. **Probe** (`probe.sh`) to learn how the stock menu is started, which
-   partitions are writable and where boot time goes.
-2. **Test `run_uce.sh` by hand** from the stock menu. Expected problem: Scripter's
-   own retroplayer still holds the screen, sound and controls, so a second program
-   may not get them. It has to stop that first, which the probe will show how to do.
-3. **Boot hook**, only if a writable partition is on the boot path. Rules:
-   * Never modify or replace the stock menu's files; only add one small hook.
-   * Act only when the USB drive has `autoboot/` with a `.uce` in it. Otherwise
-     boot normally.
-   * A held button at power-on skips the hook.
-   * If the cartridge exits or fails to start, fall back to the stock menu.
-   * Install and uninstall both run through Scripter, so no PC or serial cable is needed.
+**How it hooks in.** During boot, `run_game.sh` runs `start_sshd.sh` as root (~15 s after
+power-on, before EasyMode). That script does `source /userdata/.profile`, a file that doesn't
+exist on a stock cabinet, on a writable partition. `install_autoboot.sh` creates it with a tiny
+hook that only checks for `<USB>/autoboot/autoboot.sh` and runs it. Nothing on the read-only
+system partitions is touched.
 
-If no writable partition is on the boot path, the fallback is a loader that starts
-from the stock menu as early as possible. That saves less time, but still needs no
-firmware change.
+**How it launches.** `autoboot.sh` runs the setup `run_game.sh` would (`start_video.sh`,
+`start_audio.sh`, `start_otg.sh`), writes `addon uce=<base64 path>` to
+`/tmp/easymode/easy_mode_return` (the command EasyMode writes when you pick a cartridge) and
+sources the stock `tableDB.sh`. AtGames' own code then mounts the cartridge, starts
+VirtualGamepad, retroplayer and the watchdog, and cleans up. When the game exits, the normal
+boot continues into the menu (or, with `after_exit` = `restart`, the game starts again).
+
+| File | Goes to | Purpose |
+|---|---|---|
+| `install_autoboot.sh` | `<USB>/OneSauce/scripter/` (once, then delete) | Writes `/userdata/.profile`, backing up any existing one |
+| `uninstall_autoboot.sh` | `<USB>/OneSauce/scripter/` (once, then delete) | Removes the hook, restores a backup |
+| `autoboot.sh` | `<USB>/autoboot/` | The boot logic; edit freely on a PC |
+| your game `.uce` | `<USB>/autoboot/` | The first by name is booted |
+
+**Turning it off:** unplug the USB drive, or create an empty file `<USB>/autoboot/disabled`.
+Either gives a completely stock boot, so OneSauce stays reachable to run the uninstaller.
+The hook runs once per boot and only from `start_sshd.sh`. A log goes to
+`<USB>/autoboot/autoboot.log`.
+
+Caveat: a future AtGames update could ship its own `/userdata/.profile` or change
+`start_sshd.sh`; re-run the installer or check the log if autoboot stops working.
